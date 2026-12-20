@@ -35,7 +35,7 @@ toc/
 ## Roadmap & Progress
 
 ### [ ] Module 0 — Repository Bootstrap
-- **Build**: `go.mod`, `Makefile` (`fmt`, `lint`, `test`, `build`, `check`), `.gitignore`, minimal `cmd/toc` entrypoint, and initial passing test.
+- **Build**: `go.mod`, `Makefile` (`fmt`, `lint`, `test`, `build`, `check`), `.gitignore`, minimal `cmd/toc` entrypoint, initial passing test, GitHub Actions CI workflow (`.github/workflows/ci.yml`), and Dependabot configuration (`.github/dependabot.yml`).
 - **Outcome**: Reproducible verification baseline for `implementor`, `reviewer`, and `tester`.
 
 ---
