@@ -34,8 +34,9 @@
 ## Workflow & Commands
 - Module 0 bootstrap is in place: `go.mod` uses module path `github.com/EvgeniiIvanov/toc`, and the standard-library-only CLI entrypoint lives in `cmd/toc`.
 - Use `Makefile` targets:
-  - `make fmt` — format Go files with `go fmt ./...`.
-  - `make lint` — verify formatting with `gofmt -l .` and run `go vet ./...`.
+  - `make` — same as `make check` (the default goal).
+  - `make fmt` — format repository Go files with the selected toolchain's `gofmt`.
+  - `make lint` — verify formatting with the same source scope and `gofmt` binary, then run `go vet ./...`.
   - `make test` — run `go test -race ./...`.
   - `make build` — build the CLI to `bin/toc` (ignored by Git).
   - `make check` — run `lint`, `test`, and `build`.
