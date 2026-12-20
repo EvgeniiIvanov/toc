@@ -30,7 +30,8 @@ toc/
 │   ├── tm/              # Classic 5-tuple Turing Machine simulator (Type-0 reference model)
 │   └── lang/            # Mini-language AST & Turing-complete interpreter with step-budget guard
 ├── go.mod               # Go module definition and pinned tool dependencies
-├── Makefile             # Canonical lint, test, race, and build targets
+├── go.sum               # Checksums for Go module and tool dependencies
+├── Makefile             # Canonical module, lint, workflow, test, race, and build targets
 ├── PLAN.md              # Roadmap, engineering takeaways, and module progress tracker
 └── AGENTS.md            # Repository rules and OpenCode multi-agent workflow
 ```
@@ -40,7 +41,7 @@ toc/
 ## Roadmap & Progress
 
 ### [ ] Module 0 — Repository Bootstrap
-- **Build**: `go.mod`, `Makefile` (`fmt`, `lint`, `test`, `build`, `check`), `.gitignore`, minimal `cmd/toc` entrypoint, initial passing test, GitHub Actions CI workflow (`.github/workflows/ci.yml`), and Dependabot configuration (`.github/dependabot.yml`).
+- **Build**: `go.mod`, `go.sum`, `Makefile` (`fmt`, `mod-check`, `lint`, `lint-workflows`, `test`, `build`, `check`), `.gitignore`, minimal `cmd/toc` entrypoint, initial passing test, GitHub Actions CI workflow (`.github/workflows/ci.yml`), and Dependabot configuration (`.github/dependabot.yml`).
 - **Outcome**: Reproducible verification baseline for `implementor`, `reviewer`, and `tester`.
 
 ---

@@ -28,6 +28,12 @@ permissions:
     resource: make lint
     effect: allow
   - action: shell
+    resource: make mod-check
+    effect: allow
+  - action: shell
+    resource: make lint-workflows
+    effect: allow
+  - action: shell
     resource: make test
     effect: allow
   - action: shell
