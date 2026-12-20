@@ -8,7 +8,7 @@
 - `PLAN.md` is the source of truth for module order, target package layout, engineering takeaways, and completion status.
 - Verify current files (`go.mod`, `Makefile`) before assuming packages or build targets already exist.
 
-## Multi-Agent Process (OpenCode Only)
+## OpenCode Agent Orchestration
 - Agent orchestration lives in OpenCode (`opencode.json`, `.opencode/agents/`, `.opencode/skills/`, `.opencode/commands/`). Repository CI and dependency automation live in GitHub Actions and Dependabot (`.github/workflows/`, `.github/dependabot.yml`).
 - **Primary agents** (user-facing):
   - `orchestrator` (default): coordinates module framing, checkpoints, branch lifecycle, subagents, `docs/learn/` artifacts, and `PLAN.md` updates. Never writes Go source code or tests directly (edits only process/docs/config files).

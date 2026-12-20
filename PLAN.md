@@ -15,6 +15,10 @@ Every module connects three things:
 
 ```text
 toc/
+├── .github/
+│   ├── dependabot.yml   # Weekly dependency updates for Go modules and GitHub Actions
+│   └── workflows/
+│       └── ci.yml       # CI: Go lint/test/build checks and actionlint workflow validation
 ├── cmd/toc/             # CLI: dot export, regex match/diff, pumping-lemma tester, lex/parse/run
 ├── docs/learn/          # Stateful teaching workspace: visual HTML lessons, cheat sheets, learning records
 ├── internal/
