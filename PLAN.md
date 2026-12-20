@@ -29,6 +29,7 @@ toc/
 │   ├── pda/             # Explicit Pushdown Automaton / stack-based parser (Type-2)
 │   ├── tm/              # Classic 5-tuple Turing Machine simulator (Type-0 reference model)
 │   └── lang/            # Mini-language AST & Turing-complete interpreter with step-budget guard
+├── go.mod               # Go module definition and pinned tool dependencies
 ├── Makefile             # Canonical lint, test, race, and build targets
 ├── PLAN.md              # Roadmap, engineering takeaways, and module progress tracker
 └── AGENTS.md            # Repository rules and OpenCode multi-agent workflow

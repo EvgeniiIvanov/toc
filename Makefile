@@ -17,7 +17,7 @@ GO_FILES_FIND = find . -mindepth 1 \
 	\( -type d \( -name '.*' -o -name '_*' -o -name testdata -o -name vendor \) -prune \) \
 	-o \( -type f -name '*.go' ! -name '.*' ! -name '_*' \)
 
-.PHONY: fmt lint test build check
+.PHONY: fmt lint lint-workflows test build check
 
 fmt:
 	@$(GO_FILES_FIND) -exec $(GOFMT) -w {} +
@@ -31,10 +31,13 @@ lint:
 	fi
 	$(GO) vet ./...
 
+lint-workflows:
+	$(GO) tool actionlint
+
 test:
 	$(GO) test -race ./...
 
 build:
 	$(GO) build -o $(BIN) ./cmd/toc
 
-check: lint test build
+check: lint lint-workflows test build

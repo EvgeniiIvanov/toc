@@ -37,9 +37,10 @@
   - `make` — same as `make check` (the default goal).
   - `make fmt` — format repository Go files with the selected toolchain's `gofmt`.
   - `make lint` — verify formatting with the same source scope and `gofmt` binary, then run `go vet ./...`.
+  - `make lint-workflows` — validate GitHub Actions workflows with `go tool actionlint` (actionlint is pinned as a Go tool dependency in `go.mod`).
   - `make test` — run `go test -race ./...`.
   - `make build` — build the CLI to `bin/toc` (ignored by Git).
-  - `make check` — run `lint`, `test`, and `build`.
+  - `make check` — run `lint`, `lint-workflows`, `test`, and `build`.
 - For focused runs, use standard Go commands (`go test -run <TestName> ./path/to/pkg`).
 - Keep future packages under `internal/<name>` only when a `PLAN.md` module introduces them; keep all CLI wiring under `cmd/toc`.
 - Keep `AGENTS.md` updated with exact commands and package boundaries as modules land.
