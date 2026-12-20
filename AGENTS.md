@@ -8,8 +8,8 @@
 - `PLAN.md` is the source of truth for module order, target package layout, engineering takeaways, and completion status.
 - Verify current files (`go.mod`, `Makefile`) before assuming packages or build targets already exist.
 
-## Multi-Agent Process (OpenCode Only)
-- Automation lives exclusively in OpenCode (`opencode.json`, `.opencode/agents/`, `.opencode/skills/`, `.opencode/commands/`).
+## OpenCode Agent Orchestration
+- Agent orchestration lives in OpenCode (`opencode.json`, `.opencode/agents/`, `.opencode/skills/`, `.opencode/commands/`). Repository CI and dependency automation live in GitHub Actions and Dependabot (`.github/workflows/`, `.github/dependabot.yml`).
 - **Primary agents** (user-facing):
   - `orchestrator` (default): coordinates module framing, checkpoints, branch lifecycle, subagents, `docs/learn/` artifacts, and `PLAN.md` updates. Never writes Go source code or tests directly (edits only process/docs/config files).
   - `planner`: read-only analysis and design session for turning formal concepts into concrete Go interfaces, invariants, and step breakdowns.
@@ -32,6 +32,16 @@
 - **Commits**: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) in English (`feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `build`, `ci`).
 
 ## Workflow & Commands
-- Prefer `Makefile` targets (`make check`, `make lint`, `make test`, `make build`, `make fmt`) once Module 0 lands.
-- Until `Makefile` exists, use standard Go commands (`gofmt -l .`, `go vet ./...`, `go test -race ./...`, `go test -run <TestName> ./path/to/pkg`).
+- Module 0 bootstrap is in place: `go.mod` uses module path `github.com/EvgeniiIvanov/toc`, and the standard-library-only CLI entrypoint lives in `cmd/toc`.
+- Use `Makefile` targets:
+  - `make` — same as `make check` (the default goal).
+  - `make fmt` — format repository Go files with the selected toolchain's `gofmt`.
+  - `make mod-check` — verify `go.mod` and `go.sum` are tidy with `go mod tidy -diff`.
+  - `make lint` — verify formatting with the same source scope and `gofmt` binary, then run `go vet ./...`.
+  - `make lint-workflows` — validate GitHub Actions workflows with `go tool actionlint` (actionlint is pinned as a Go tool dependency in `go.mod`).
+  - `make test` — run `go test -race ./...`.
+  - `make build` — build the CLI to `bin/toc` (ignored by Git).
+  - `make check` — run `mod-check`, `lint`, `lint-workflows`, `test`, and `build`.
+- For focused runs, use standard Go commands (`go test -run <TestName> ./path/to/pkg`).
+- Keep future packages under `internal/<name>` only when a `PLAN.md` module introduces them; keep all CLI wiring under `cmd/toc`.
 - Keep `AGENTS.md` updated with exact commands and package boundaries as modules land.

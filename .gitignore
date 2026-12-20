@@ -1,0 +1,9 @@
+# Build output
+/bin/
+
+# Test and coverage artifacts
+*.test
+coverage.out
+
+# macOS Finder metadata
+.DS_Store

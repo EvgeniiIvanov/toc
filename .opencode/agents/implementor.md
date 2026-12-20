@@ -19,13 +19,16 @@ permissions:
     resource: gofmt -l .
     effect: allow
   - action: shell
-    resource: golangci-lint run ./...
-    effect: allow
-  - action: shell
     resource: make check
     effect: allow
   - action: shell
     resource: make lint
+    effect: allow
+  - action: shell
+    resource: make mod-check
+    effect: allow
+  - action: shell
+    resource: make lint-workflows
     effect: allow
   - action: shell
     resource: make test
