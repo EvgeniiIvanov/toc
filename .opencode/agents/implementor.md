@@ -19,9 +19,6 @@ permissions:
     resource: gofmt -l .
     effect: allow
   - action: shell
-    resource: golangci-lint run ./...
-    effect: allow
-  - action: shell
     resource: make check
     effect: allow
   - action: shell
