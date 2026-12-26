@@ -390,6 +390,76 @@ func TestCompileProducesValidDeterministicNFA(t *testing.T) {
 	}
 }
 
+func TestCompileDOTThompsonEpsilonSelfLoop(t *testing.T) {
+	tests := []struct {
+		name    string
+		pattern string
+		want    string
+	}{
+		{
+			name:    "star of empty group produces epsilon self-loop",
+			pattern: "()*",
+			want: `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=circle];
+  q1 [shape=doublecircle];
+  q2 [shape=circle];
+  start -> q0;
+  q0 -> q1 [label="ε"];
+  q0 -> q2 [label="ε"];
+  q2 -> q1 [label="ε"];
+  q2 -> q2 [label="ε"];
+}
+`,
+		},
+		{
+			name:    "star of nullable alternation",
+			pattern: "(a|)*",
+			want: `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=circle];
+  q1 [shape=doublecircle];
+  q2 [shape=circle];
+  q3 [shape=circle];
+  q4 [shape=circle];
+  q5 [shape=circle];
+  q6 [shape=circle];
+  start -> q0;
+  q0 -> q1 [label="ε"];
+  q0 -> q2 [label="ε"];
+  q2 -> q4 [label="ε"];
+  q2 -> q6 [label="ε"];
+  q3 -> q1 [label="ε"];
+  q3 -> q2 [label="ε"];
+  q4 -> q5 [label="a"];
+  q5 -> q3 [label="ε"];
+  q6 -> q3 [label="ε"];
+}
+`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			nfa, err := Compile(tt.pattern)
+			if err != nil {
+				t.Fatalf("Compile(%q) error: %v", tt.pattern, err)
+			}
+			got, err := nfa.DOT()
+			if err != nil {
+				t.Fatalf("DOT() after Compile(%q) error: %v", tt.pattern, err)
+			}
+			if got != tt.want {
+				t.Fatalf("DOT() after Compile(%q) mismatch:\ngot:\n%s\nwant:\n%s", tt.pattern, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestCompilePostfixOnEmptyConstructs(t *testing.T) {
 	tests := []struct {
 		name           string

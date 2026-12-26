@@ -99,11 +99,12 @@ func sortedUniqueStates(states []State) []State {
 }
 
 // dotRuneLabel renders a consuming transition rune as a DOT label literal.
-// Printable runes are kept as themselves, with DOT quote and backslash syntax
-// escaped. Whitespace and non-printable runes use visible names so Graphviz
-// formatting escapes (such as \n) are never confused with input symbols.
-// A literal epsilon rune is rendered as U+03B5 so it cannot be mistaken for a
-// true epsilon transition labeled ε.
+// Printable runes are kept as themselves, except combining marks (Unicode
+// category M), which are not visible on their own and are rendered as U+XXXX.
+// Whitespace and non-printable runes use visible names so Graphviz formatting
+// escapes (such as \n) are never confused with input symbols. A literal
+// epsilon rune is rendered as U+03B5 and Latin small letter open e as U+025B
+// so they cannot be mistaken for a true epsilon transition labeled ε.
 func dotRuneLabel(r rune) string {
 	switch r {
 	case ' ':
@@ -112,8 +113,10 @@ func dotRuneLabel(r rune) string {
 		return "TAB"
 	case 'ε':
 		return "U+03B5"
+	case 'ɛ':
+		return "U+025B"
 	}
-	if !unicode.IsPrint(r) {
+	if !unicode.IsPrint(r) || unicode.IsMark(r) {
 		return fmt.Sprintf("U+%04X", r)
 	}
 	switch r {

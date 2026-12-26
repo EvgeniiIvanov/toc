@@ -151,6 +151,44 @@ func TestDOTLabelsRenderVisibleForms(t *testing.T) {
 	}
 }
 
+func TestDOTLabelsDisambiguateCombiningMarkAndLatinOpenE(t *testing.T) {
+	runes := []rune{'\u0301', 'ɛ', 'ε'}
+	delta := make(map[rune][]State, len(runes))
+	for _, r := range runes {
+		delta[r] = []State{0}
+	}
+	n := &NFA{
+		NumStates: 1,
+		Alphabet:  runes,
+		Delta:     []map[rune][]State{delta},
+		Epsilon:   [][]State{{0}},
+		Start:     0,
+		Accept:    map[State]bool{0: true},
+	}
+
+	want := `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=doublecircle];
+  start -> q0;
+  q0 -> q0 [label="ε"];
+  q0 -> q0 [label="U+025B"];
+  q0 -> q0 [label="U+0301"];
+  q0 -> q0 [label="U+03B5"];
+}
+`
+	for i := 0; i < 100; i++ {
+		got, err := n.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch on iteration %d:\ngot:\n%s\nwant:\n%s", i, got, want)
+		}
+	}
+}
+
 func TestDOTGraphvizParseSmoke(t *testing.T) {
 	if _, err := exec.LookPath("dot"); err != nil {
 		t.Skip("Graphviz dot is not installed")
