@@ -468,6 +468,209 @@ func TestNFAAccepts(t *testing.T) {
 	})
 }
 
+func TestFalseInRangeAcceptEntriesAreNotAccepting(t *testing.T) {
+	t.Run("DFA", func(t *testing.T) {
+		dfa := &DFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune]State{
+				{'a': 1},
+				{},
+			},
+			Start:  0,
+			Accept: map[State]bool{0: false, 1: true},
+		}
+		if err := dfa.Validate(); err != nil {
+			t.Fatalf("Validate() error = %v, want nil", err)
+		}
+		if dfa.Accepts("") {
+			t.Error(`Accepts("") = true, want false for {0: false, 1: true}`)
+		}
+		if !dfa.Accepts("a") {
+			t.Error(`Accepts("a") = false, want true`)
+		}
+		if dfa.Accepts("aa") {
+			t.Error(`Accepts("aa") = true, want false`)
+		}
+	})
+
+	t.Run("NFA", func(t *testing.T) {
+		nfa := &NFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune][]State{
+				{'a': {1}},
+				{},
+			},
+			Epsilon: [][]State{nil, nil},
+			Start:   0,
+			Accept:  map[State]bool{0: false, 1: true},
+		}
+		if err := nfa.Validate(); err != nil {
+			t.Fatalf("Validate() error = %v, want nil", err)
+		}
+		if nfa.Accepts("") {
+			t.Error(`Accepts("") = true, want false for {0: false, 1: true}`)
+		}
+		if !nfa.Accepts("a") {
+			t.Error(`Accepts("a") = false, want true`)
+		}
+		if nfa.Accepts("aa") {
+			t.Error(`Accepts("aa") = true, want false`)
+		}
+	})
+}
+
+func TestUniversalLanguageAcceptsAllStrings(t *testing.T) {
+	dfa := &DFA{
+		NumStates: 1,
+		Alphabet:  []rune{'a', 'b'},
+		Delta: []map[rune]State{
+			{'a': 0, 'b': 0},
+		},
+		Start:  0,
+		Accept: map[State]bool{0: true},
+	}
+	nfa := &NFA{
+		NumStates: 1,
+		Alphabet:  []rune{'a', 'b'},
+		Delta: []map[rune][]State{
+			{'a': {0}, 'b': {0}},
+		},
+		Epsilon: [][]State{nil},
+		Start:   0,
+		Accept:  map[State]bool{0: true},
+	}
+
+	for _, input := range allStringsUpTo([]rune{'a', 'b'}, 4) {
+		if !dfa.Accepts(input) {
+			t.Errorf("DFA.Accepts(%q) = false, want true for universal language", input)
+		}
+		if !nfa.Accepts(input) {
+			t.Errorf("NFA.Accepts(%q) = false, want true for universal language", input)
+		}
+	}
+}
+
+func TestEpsilonClosureIdempotenceAndMonotonicity(t *testing.T) {
+	nfas := []struct {
+		name string
+		nfa  *NFA
+	}{
+		{
+			name: "acyclic branching epsilon graph",
+			nfa: &NFA{
+				NumStates: 4,
+				Delta:     []map[rune][]State{{}, {}, {}, {}},
+				Epsilon:   [][]State{{1, 2}, {3}, nil, nil},
+			},
+		},
+		{
+			name: "epsilon cycle with exit",
+			nfa: &NFA{
+				NumStates: 4,
+				Delta:     []map[rune][]State{{}, {}, {}, {}},
+				Epsilon:   [][]State{{1}, {2}, {0, 3}, nil},
+			},
+		},
+	}
+
+	seeds := make([]map[State]bool, 0, 16)
+	for mask := 0; mask < 1<<4; mask++ {
+		set := make(map[State]bool)
+		for s := 0; s < 4; s++ {
+			if mask&(1<<s) != 0 {
+				set[State(s)] = true
+			}
+		}
+		seeds = append(seeds, set)
+	}
+
+	for _, tt := range nfas {
+		t.Run(tt.name, func(t *testing.T) {
+			closures := make([]map[State]bool, len(seeds))
+			for i, seed := range seeds {
+				closure := tt.nfa.EpsilonClosure(seed)
+				closures[i] = closure
+				if idempotent := tt.nfa.EpsilonClosure(closure); !equalStateSet(idempotent, closure) {
+					t.Fatalf("closure not idempotent for seeds %v: first=%v second=%v", seed, closure, idempotent)
+				}
+			}
+			for i, left := range seeds {
+				for j, right := range seeds {
+					if !isStateSubset(left, right) {
+						continue
+					}
+					if !isStateSubset(closures[i], closures[j]) {
+						t.Fatalf("closure not monotone: seeds %v subset %v but closures %v and %v are not ordered",
+							left, right, closures[i], closures[j])
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestNFAConsumingSelfLoopAcceptsRepeatedSymbols(t *testing.T) {
+	nfa := &NFA{
+		NumStates: 1,
+		Alphabet:  []rune{'a'},
+		Delta: []map[rune][]State{
+			{'a': {0}},
+		},
+		Epsilon: [][]State{nil},
+		Start:   0,
+		Accept:  map[State]bool{0: true},
+	}
+	for _, input := range []string{"", "a", "aa", "aaaaa"} {
+		if !nfa.Accepts(input) {
+			t.Errorf("Accepts(%q) = false, want true", input)
+		}
+	}
+	for _, input := range []string{"b", "ab", "aaab"} {
+		if nfa.Accepts(input) {
+			t.Errorf("Accepts(%q) = true, want false", input)
+		}
+	}
+}
+
+func allStringsUpTo(alphabet []rune, maxLen int) []string {
+	inputs := []string{""}
+	level := []string{""}
+	for length := 1; length <= maxLen; length++ {
+		next := make([]string, 0, len(level)*len(alphabet))
+		for _, prefix := range level {
+			for _, r := range alphabet {
+				next = append(next, prefix+string(r))
+			}
+		}
+		inputs = append(inputs, next...)
+		level = next
+	}
+	return inputs
+}
+
+func equalStateSet(a, b map[State]bool) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for s := range a {
+		if !b[s] {
+			return false
+		}
+	}
+	return true
+}
+
+func isStateSubset(sub, super map[State]bool) bool {
+	for s := range sub {
+		if !super[s] {
+			return false
+		}
+	}
+	return true
+}
+
 func assertStateSet(t *testing.T, got, want map[State]bool) {
 	t.Helper()
 	if len(got) != len(want) {

@@ -37,7 +37,9 @@ func (d *DFA) Accepts(input string) bool {
 
 // EpsilonClosure returns the set of states reachable from states by zero or
 // more epsilon transitions. Only entries mapped to true in states are treated
-// as members; entries mapped to false are ignored.
+// as members; entries mapped to false are ignored. The input states map is not
+// mutated, and out-of-range true seeds are retained in the result but are not
+// expanded.
 func (n *NFA) EpsilonClosure(states map[State]bool) map[State]bool {
 	closure := make(map[State]bool, len(states))
 	stack := make([]State, 0, len(states))

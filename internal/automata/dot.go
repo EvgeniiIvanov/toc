@@ -100,11 +100,13 @@ func sortedUniqueStates(states []State) []State {
 
 // dotRuneLabel renders a consuming transition rune as a DOT label literal.
 // Printable runes are kept as themselves, except combining marks (Unicode
-// category M), which are not visible on their own and are rendered as U+XXXX.
-// Whitespace and non-printable runes use visible names so Graphviz formatting
-// escapes (such as \n) are never confused with input symbols. A literal
-// epsilon rune is rendered as U+03B5 and Latin small letter open e as U+025B
-// so they cannot be mistaken for a true epsilon transition labeled ε.
+// category M), default-ignorable or blank characters, and epsilon-like
+// confusables, which have no distinct visible form and are rendered as U+XXXX.
+// Whitespace and non-printable runes use visible names or U+XXXX escapes so
+// Graphviz formatting escapes (such as \n) are never confused with input
+// symbols. A literal epsilon rune is rendered as U+03B5, Latin small letter
+// open e as U+025B, Greek lunate epsilon as U+03F5, and script small e as
+// U+212F so none can be mistaken for a true epsilon transition labeled ε.
 func dotRuneLabel(r rune) string {
 	switch r {
 	case ' ':
@@ -115,8 +117,12 @@ func dotRuneLabel(r rune) string {
 		return "U+03B5"
 	case 'ɛ':
 		return "U+025B"
+	case '\u03F5':
+		return "U+03F5"
+	case '\u212F':
+		return "U+212F"
 	}
-	if !unicode.IsPrint(r) || unicode.IsMark(r) {
+	if !unicode.IsPrint(r) || unicode.IsMark(r) || isInvisibleDOTRune(r) {
 		return fmt.Sprintf("U+%04X", r)
 	}
 	switch r {
@@ -126,4 +132,16 @@ func dotRuneLabel(r rune) string {
 		return `\"`
 	}
 	return string(r)
+}
+
+// isInvisibleDOTRune reports whether r is a blank-looking rune that Go still
+// classifies as printable: Unicode Other_Default_Ignorable_Code_Point
+// characters such as Hangul fillers U+3164, U+115F, U+1160, and U+FFA0, plus
+// the blank Braille pattern U+2800. Rendering them as U+XXXX keeps DOT labels
+// visible and unambiguous.
+func isInvisibleDOTRune(r rune) bool {
+	if r == '\u2800' {
+		return true
+	}
+	return unicode.Is(unicode.Other_Default_Ignorable_Code_Point, r)
 }

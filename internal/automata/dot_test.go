@@ -189,6 +189,119 @@ func TestDOTLabelsDisambiguateCombiningMarkAndLatinOpenE(t *testing.T) {
 	}
 }
 
+func TestDOTLabelsRenderInvisibleBlankAndConfusableRunes(t *testing.T) {
+	runes := []rune{
+		'\u3164', '\u115F', '\u1160', '\uFFA0', '\u2800',
+		'\u03F5', '\u212F', '\u00A0', '\u3000', 'ε', 'ɛ', '\u0301',
+	}
+	delta := make(map[rune][]State, len(runes))
+	for _, r := range runes {
+		delta[r] = []State{0}
+	}
+	n := &NFA{
+		NumStates: 1,
+		Alphabet:  runes,
+		Delta:     []map[rune][]State{delta},
+		Epsilon:   [][]State{{0}},
+		Start:     0,
+		Accept:    map[State]bool{0: true},
+	}
+
+	want := `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=doublecircle];
+  start -> q0;
+  q0 -> q0 [label="ε"];
+  q0 -> q0 [label="U+00A0"];
+  q0 -> q0 [label="U+025B"];
+  q0 -> q0 [label="U+0301"];
+  q0 -> q0 [label="U+03B5"];
+  q0 -> q0 [label="U+03F5"];
+  q0 -> q0 [label="U+115F"];
+  q0 -> q0 [label="U+1160"];
+  q0 -> q0 [label="U+212F"];
+  q0 -> q0 [label="U+2800"];
+  q0 -> q0 [label="U+3000"];
+  q0 -> q0 [label="U+3164"];
+  q0 -> q0 [label="U+FFA0"];
+}
+`
+	for i := 0; i < 100; i++ {
+		got, err := n.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch on iteration %d:\ngot:\n%s\nwant:\n%s", i, got, want)
+		}
+	}
+}
+
+func TestDOTIgnoresFalseInRangeAcceptEntries(t *testing.T) {
+	t.Run("DFA", func(t *testing.T) {
+		d := &DFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune]State{
+				{'a': 1},
+				{},
+			},
+			Start:  0,
+			Accept: map[State]bool{0: false, 1: true},
+		}
+		want := `digraph dfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=circle];
+  q1 [shape=doublecircle];
+  start -> q0;
+  q0 -> q1 [label="a"];
+}
+`
+		got, err := d.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+		}
+	})
+
+	t.Run("NFA", func(t *testing.T) {
+		n := &NFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune][]State{
+				{'a': {1}},
+				{},
+			},
+			Epsilon: [][]State{nil, nil},
+			Start:   0,
+			Accept:  map[State]bool{0: false, 1: true},
+		}
+		want := `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=circle];
+  q1 [shape=doublecircle];
+  start -> q0;
+  q0 -> q1 [label="a"];
+}
+`
+		got, err := n.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+		}
+	})
+}
+
 func TestDOTGraphvizParseSmoke(t *testing.T) {
 	if _, err := exec.LookPath("dot"); err != nil {
 		t.Skip("Graphviz dot is not installed")

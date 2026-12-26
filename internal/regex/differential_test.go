@@ -76,6 +76,12 @@ func TestCompatibleRegexpDifferential(t *testing.T) {
 			alphabet: []rune{'a', 'b', '*', '|', '\\'},
 			maxLen:   3,
 		},
+		{
+			name:     "nullable nested quantifiers with required suffix",
+			patterns: []string{"(a*)+b", "(a?)*b", "(|a)*b", "()*b"},
+			alphabet: []rune{'a', 'b'},
+			maxLen:   4,
+		},
 	}
 
 	for _, tt := range tests {
