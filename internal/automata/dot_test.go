@@ -300,6 +300,67 @@ func TestDOTIgnoresFalseInRangeAcceptEntries(t *testing.T) {
 			t.Fatalf("DOT() mismatch:\ngot:\n%s\nwant:\n%s", got, want)
 		}
 	})
+
+	t.Run("DFA false-valued target", func(t *testing.T) {
+		d := &DFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune]State{
+				{'a': 1},
+				{},
+			},
+			Start:  0,
+			Accept: map[State]bool{0: true, 1: false},
+		}
+		want := `digraph dfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=doublecircle];
+  q1 [shape=circle];
+  start -> q0;
+  q0 -> q1 [label="a"];
+}
+`
+		got, err := d.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+		}
+	})
+
+	t.Run("NFA false-valued target", func(t *testing.T) {
+		n := &NFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune][]State{
+				{'a': {1}},
+				{},
+			},
+			Epsilon: [][]State{nil, nil},
+			Start:   0,
+			Accept:  map[State]bool{0: true, 1: false},
+		}
+		want := `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=doublecircle];
+  q1 [shape=circle];
+  start -> q0;
+  q0 -> q1 [label="a"];
+}
+`
+		got, err := n.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+		}
+	})
 }
 
 func TestDOTGraphvizParseSmoke(t *testing.T) {

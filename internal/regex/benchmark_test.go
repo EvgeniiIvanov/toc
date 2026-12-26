@@ -46,9 +46,12 @@ func BenchmarkNFAvsBacktracking(b *testing.B) {
 	}
 }
 
-// naiveMatch is a benchmark-only reference matcher. It is deliberately naive:
-// it explores parse choices recursively with no memoization, so ambiguous
-// patterns such as (a?){25}a{25} take exponential time.
+// naiveMatch is a deliberately naive reference matcher used by both the
+// differential correctness tests and the benchmarks. It consumes the parsed
+// AST from the same parser used by Compile, so it is not an independent parser
+// oracle. It explores parse choices recursively with no memoization, so
+// ambiguous patterns such as the expanded form of (a?){25}a{25} take
+// exponential time.
 func naiveMatch(root node, input []rune) bool {
 	return naiveMatchFrom(root, input, 0, func(pos int) bool {
 		return pos == len(input)

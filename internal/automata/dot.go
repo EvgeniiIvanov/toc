@@ -134,11 +134,11 @@ func dotRuneLabel(r rune) string {
 	return string(r)
 }
 
-// isInvisibleDOTRune reports whether r is a blank-looking rune that Go still
-// classifies as printable: Unicode Other_Default_Ignorable_Code_Point
-// characters such as Hangul fillers U+3164, U+115F, U+1160, and U+FFA0, plus
-// the blank Braille pattern U+2800. Rendering them as U+XXXX keeps DOT labels
-// visible and unambiguous.
+// isInvisibleDOTRune reports whether r is U+2800 or belongs to Unicode
+// Other_Default_Ignorable_Code_Point (for example the Hangul fillers U+3164,
+// U+115F, U+1160, and U+FFA0). These runes are classified as printable by
+// unicode.IsPrint, so this helper complements dotRuneLabel's general
+// non-printable and mark handling by forcing them to U+XXXX labels.
 func isInvisibleDOTRune(r rune) bool {
 	if r == '\u2800' {
 		return true

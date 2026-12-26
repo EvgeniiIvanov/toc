@@ -519,6 +519,45 @@ func TestFalseInRangeAcceptEntriesAreNotAccepting(t *testing.T) {
 			t.Error(`Accepts("aa") = true, want false`)
 		}
 	})
+
+	t.Run("DFA transition into false-valued accept entry", func(t *testing.T) {
+		dfa := &DFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune]State{
+				{'a': 1},
+				{},
+			},
+			Start:  0,
+			Accept: map[State]bool{0: true, 1: false},
+		}
+		if !dfa.Accepts("") {
+			t.Error(`Accepts("") = false, want true`)
+		}
+		if dfa.Accepts("a") {
+			t.Error(`Accepts("a") = true, want false; state 1 has Accept[1] = false`)
+		}
+	})
+
+	t.Run("NFA transition into false-valued accept entry", func(t *testing.T) {
+		nfa := &NFA{
+			NumStates: 2,
+			Alphabet:  []rune{'a'},
+			Delta: []map[rune][]State{
+				{'a': {1}},
+				{},
+			},
+			Epsilon: [][]State{nil, nil},
+			Start:   0,
+			Accept:  map[State]bool{0: true, 1: false},
+		}
+		if !nfa.Accepts("") {
+			t.Error(`Accepts("") = false, want true`)
+		}
+		if nfa.Accepts("a") {
+			t.Error(`Accepts("a") = true, want false; state 1 has Accept[1] = false`)
+		}
+	})
 }
 
 func TestUniversalLanguageAcceptsAllStrings(t *testing.T) {
@@ -548,6 +587,17 @@ func TestUniversalLanguageAcceptsAllStrings(t *testing.T) {
 		}
 		if !nfa.Accepts(input) {
 			t.Errorf("NFA.Accepts(%q) = false, want true for universal language", input)
+		}
+	}
+
+	// Sigma is {a, b} and delta is partial: runes outside Sigma have no
+	// transitions and must be rejected even by a Sigma* automaton.
+	for _, input := range []string{"c", "ac"} {
+		if dfa.Accepts(input) {
+			t.Errorf("DFA.Accepts(%q) = true, want false for out-of-alphabet input", input)
+		}
+		if nfa.Accepts(input) {
+			t.Errorf("NFA.Accepts(%q) = true, want false for out-of-alphabet input", input)
 		}
 	}
 }
