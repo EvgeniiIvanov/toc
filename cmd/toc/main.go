@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/EvgeniiIvanov/toc/internal/regex"
 )
 
 const usage = `toc - Theory of Computation mini-language pipeline and automata CLI
@@ -15,9 +17,11 @@ Usage:
   toc help
   toc -h
   toc --help
+  toc dot <regex>
 
 Commands:
-  help    Show this help message.
+  help         Show this help message.
+  dot <regex>  Compile a regular expression to an epsilon-NFA and print its Graphviz DOT graph.
 
 With no arguments, toc prints this help message.
 Help forms accept no extra arguments; any other command is a usage error.
@@ -49,9 +53,31 @@ func run(args []string, stdout, stderr io.Writer) exitCode {
 		}
 		fmt.Fprint(stdout, usage)
 		return exitSuccess
+	case "dot":
+		return runDot(args[1:], stdout, stderr)
 	default:
 		return usageError(stderr, fmt.Sprintf("unknown command %q", args[0]))
 	}
+}
+
+func runDot(args []string, stdout, stderr io.Writer) exitCode {
+	if len(args) != 1 {
+		return usageError(stderr, "dot takes exactly one regular expression argument")
+	}
+
+	nfa, err := regex.Compile(args[0])
+	if err != nil {
+		fmt.Fprintf(stderr, "toc: %s\n", err)
+		return exitUsage
+	}
+	dot, err := nfa.DOT()
+	if err != nil {
+		fmt.Fprintf(stderr, "toc: %s\n", err)
+		return exitUsage
+	}
+
+	fmt.Fprint(stdout, dot)
+	return exitSuccess
 }
 
 func usageError(stderr io.Writer, message string) exitCode {
