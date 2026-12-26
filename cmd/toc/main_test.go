@@ -15,12 +15,34 @@ Usage:
   toc help
   toc -h
   toc --help
+  toc dot <regex>
 
 Commands:
-  help    Show this help message.
+  help         Show this help message.
+  dot <regex>  Compile a regular expression to an epsilon-NFA and print its Graphviz DOT graph.
 
 With no arguments, toc prints this help message.
 Help forms accept no extra arguments; any other command is a usage error.
+`
+
+const wantLiteralDot = `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=circle];
+  q1 [shape=doublecircle];
+  start -> q0;
+  q0 -> q1 [label="a"];
+}
+`
+
+const wantEmptyRegexDot = `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=doublecircle];
+  start -> q0;
+}
 `
 
 type runCase struct {
@@ -104,6 +126,42 @@ func runCases() []runCase {
 			args:       []string{"bad\ncommand\t\"quoted\"'"},
 			wantCode:   exitUsage,
 			wantStderr: "toc: unknown command \"bad\\ncommand\\t\\\"quoted\\\"'\"\nRun 'toc help' for usage.\n",
+		},
+		{
+			name:       "dot compiles literal regex to DOT",
+			args:       []string{"dot", "a"},
+			wantCode:   exitSuccess,
+			wantStdout: wantLiteralDot,
+		},
+		{
+			name:       "dot compiles empty regex to epsilon NFA DOT",
+			args:       []string{"dot", ""},
+			wantCode:   exitSuccess,
+			wantStdout: wantEmptyRegexDot,
+		},
+		{
+			name:       "dot without regex is usage error",
+			args:       []string{"dot"},
+			wantCode:   exitUsage,
+			wantStderr: "toc: dot takes exactly one regular expression argument\nRun 'toc help' for usage.\n",
+		},
+		{
+			name:       "dot with extra argument is usage error",
+			args:       []string{"dot", "a", "b"},
+			wantCode:   exitUsage,
+			wantStderr: "toc: dot takes exactly one regular expression argument\nRun 'toc help' for usage.\n",
+		},
+		{
+			name:       "dot reports malformed regex on stderr",
+			args:       []string{"dot", "*"},
+			wantCode:   exitUsage,
+			wantStderr: "toc: regex: unexpected repetition operator '*' at position 1\n",
+		},
+		{
+			name:       "dot reports unclosed group on stderr",
+			args:       []string{"dot", "("},
+			wantCode:   exitUsage,
+			wantStderr: "toc: regex: missing closing ')' at end of pattern\n",
 		},
 	}
 }
