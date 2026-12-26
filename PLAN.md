@@ -46,7 +46,7 @@ toc/
 
 ---
 
-### [ ] Module 1 — DFA, NFA & $\varepsilon$-Transitions
+### [x] Module 1 — DFA, NFA & $\varepsilon$-Transitions
 - **Formal Core**:
   - 5-tuple $(Q, \Sigma, \delta, q_0, F)$ for DFA and $\varepsilon$-NFA.
   - $\varepsilon$-closure traversal and Thompson's construction ($\text{Regex} \rightarrow \varepsilon\text{-NFA}$).
