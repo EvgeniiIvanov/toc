@@ -39,7 +39,10 @@ func (n *NFA) EpsilonClosure(states map[State]bool) map[State]bool {
 	closure := make(map[State]bool, len(states))
 	stack := make([]State, 0, len(states))
 
-	for s := range states {
+	for s, member := range states {
+		if !member {
+			continue
+		}
 		closure[s] = true
 		stack = append(stack, s)
 	}

@@ -33,6 +33,10 @@
 
 ## Workflow & Commands
 - Module 0 bootstrap is in place: `go.mod` uses module path `github.com/EvgeniiIvanov/toc`, and the standard-library-only CLI entrypoint lives in `cmd/toc`.
+- Module 1 packages and CLI wiring are in place, while Module 1 remains unchecked in `PLAN.md` until merge:
+  - `internal/automata` — DFA and epsilon-NFA 5-tuples, epsilon-closure simulation, validation, and deterministic Graphviz DOT export.
+  - `internal/regex` — parser for the PLAN regex subset (`|`, `*`, `+`, `?`, `()`, literals, and backslash quoting) and Thompson epsilon-NFA compiler targeting `internal/automata`.
+  - `toc dot <regex>` — CLI command that compiles a regular expression and prints the resulting epsilon-NFA as Graphviz DOT; malformed regexes and usage errors exit with status 2 on stderr.
 - Use `Makefile` targets:
   - `make` — same as `make check` (the default goal).
   - `make fmt` — format repository Go files with the selected toolchain's `gofmt`.

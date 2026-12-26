@@ -1,6 +1,7 @@
 package regex
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -375,6 +376,9 @@ func TestCompileProducesValidDeterministicNFA(t *testing.T) {
 			if err != nil {
 				t.Fatalf("second Compile(%q) error: %v", pattern, err)
 			}
+			if !reflect.DeepEqual(first, second) {
+				t.Errorf("Compile(%q) produced different NFAs across runs", pattern)
+			}
 			secondDOT, err := second.DOT()
 			if err != nil {
 				t.Fatalf("second DOT() after Compile(%q) error: %v", pattern, err)
@@ -384,6 +388,122 @@ func TestCompileProducesValidDeterministicNFA(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCompilePostfixOnEmptyConstructs(t *testing.T) {
+	tests := []struct {
+		name           string
+		pattern        string
+		accept, reject []string
+	}{
+		{
+			name:    "star of empty group",
+			pattern: "()*",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+		{
+			name:    "plus of empty group",
+			pattern: "()+",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+		{
+			name:    "question mark of empty group",
+			pattern: "()?",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+		{
+			name:    "star of empty alternative",
+			pattern: "(|)*",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+		{
+			name:    "plus of empty alternative",
+			pattern: "(|)+",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+		{
+			name:    "question mark of empty alternative",
+			pattern: "(|)?",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+		{
+			name:    "star of trailing empty alternative",
+			pattern: "(a|)*",
+			accept:  []string{"", "a", "aa"},
+			reject:  []string{"b"},
+		},
+		{
+			name:    "plus of trailing empty alternative",
+			pattern: "(a|)+",
+			accept:  []string{"", "a", "aa"},
+			reject:  []string{"b"},
+		},
+		{
+			name:    "question mark of trailing empty alternative",
+			pattern: "(a|)?",
+			accept:  []string{"", "a"},
+			reject:  []string{"aa", "b"},
+		},
+		{
+			name:    "star of leading empty alternative",
+			pattern: "(|a)*",
+			accept:  []string{"", "a", "aa"},
+			reject:  []string{"b"},
+		},
+		{
+			name:    "plus of leading empty alternative",
+			pattern: "(|a)+",
+			accept:  []string{"", "a", "aa"},
+			reject:  []string{"b"},
+		},
+		{
+			name:    "question mark of leading empty alternative",
+			pattern: "(|a)?",
+			accept:  []string{"", "a"},
+			reject:  []string{"aa", "b"},
+		},
+		{
+			name:    "star of multiple empty alternatives",
+			pattern: "(a||b)*",
+			accept:  []string{"", "a", "b", "ab", "ba"},
+			reject:  []string{"c"},
+		},
+		{
+			name:    "nested postfix on empty constructs",
+			pattern: "((|)*)+",
+			accept:  []string{""},
+			reject:  []string{"a"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertLanguage(t, tt.pattern, tt.accept, tt.reject)
+		})
+	}
+}
+
+func TestCompileBlowupShapedPattern(t *testing.T) {
+	// (a|b)*a(a|b)(a|b) accepts strings over {a, b} of length at least 3
+	// whose third rune from the end is 'a', exercising the active-set NFA
+	// simulation on the PLAN blowup-shaped pattern.
+	const pattern = "(a|b)*a(a|b)(a|b)"
+	accept := []string{
+		"aaa", "aab", "aba", "abb",
+		"aaaa", "baaa", "abaaa", "ababa", "bbaaa",
+	}
+	reject := []string{
+		"", "a", "aa", "ab", "ba", "bb",
+		"baa", "bab", "bba", "bbb", "abaa", "bbba",
+		"abbaa", "abbab", "bbbaa", "bbbbb",
+	}
+	assertLanguage(t, pattern, accept, reject)
 }
 
 func assertLanguage(t *testing.T, pattern string, accept, reject []string) {

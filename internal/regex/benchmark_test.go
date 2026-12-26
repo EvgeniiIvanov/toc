@@ -1,44 +1,49 @@
 package regex
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
 
 // BenchmarkNFAvsBacktracking compares active-set NFA simulation with a
-// benchmark-only naive recursive backtracking matcher on the expanded form of
-// (a?){25}a{25}. The parser does not support counted repetition, so the
-// pattern is written out explicitly. Benchmark timings are measurements only,
-// not assertions.
+// benchmark-only naive recursive backtracking matcher on expanded forms of
+// (a?){n}a{n}. The parser does not support counted repetition, so the patterns
+// are written out explicitly. The size family stays small so ordinary benchmark
+// runs complete in sensible time. Benchmark timings are measurements only, not
+// assertions.
 func BenchmarkNFAvsBacktracking(b *testing.B) {
-	const n = 25
-	pattern := strings.Repeat("(a?)", n) + strings.Repeat("a", n)
-	input := strings.Repeat("a", n)
+	for _, n := range []int{10, 15, 20, 25} {
+		pattern := strings.Repeat("(a?)", n) + strings.Repeat("a", n)
+		input := strings.Repeat("a", n)
 
-	nfa, err := Compile(pattern)
-	if err != nil {
-		b.Fatalf("Compile(%q): %v", pattern, err)
-	}
-	root, err := parse(pattern)
-	if err != nil {
-		b.Fatalf("parse(%q): %v", pattern, err)
-	}
-
-	b.Run("ActiveSetNFA", func(b *testing.B) {
-		for i := 0; i < b.N; i++ {
-			if !nfa.Accepts(input) {
-				b.Fatal("NFA rejected benchmark input")
-			}
+		nfa, err := Compile(pattern)
+		if err != nil {
+			b.Fatalf("Compile(n=%d): %v", n, err)
 		}
-	})
-	b.Run("NaiveBacktracking", func(b *testing.B) {
+		root, err := parse(pattern)
+		if err != nil {
+			b.Fatalf("parse(n=%d): %v", n, err)
+		}
 		runes := []rune(input)
-		for i := 0; i < b.N; i++ {
-			if !naiveMatch(root, runes) {
-				b.Fatal("naive backtracking matcher rejected benchmark input")
-			}
-		}
-	})
+
+		b.Run(fmt.Sprintf("n=%d", n), func(b *testing.B) {
+			b.Run("ActiveSetNFA", func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					if !nfa.Accepts(input) {
+						b.Fatal("NFA rejected benchmark input")
+					}
+				}
+			})
+			b.Run("NaiveBacktracking", func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					if !naiveMatch(root, runes) {
+						b.Fatal("naive backtracking matcher rejected benchmark input")
+					}
+				}
+			})
+		})
+	}
 }
 
 // naiveMatch is a benchmark-only reference matcher. It is deliberately naive:

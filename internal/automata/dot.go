@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // epsilonDOTLabel is the label used for epsilon transitions in DOT output.
@@ -37,7 +38,7 @@ func (d *DFA) DOT() (string, error) {
 	for s := State(0); s < State(d.NumStates); s++ {
 		for _, r := range sortedRunes(d.Delta[s]) {
 			to := d.Delta[s][r]
-			fmt.Fprintf(&b, "  %s -> %s [label=\"%s\"];\n", stateID(s), stateID(to), escapeDOTLabel(string(r)))
+			fmt.Fprintf(&b, "  %s -> %s [label=\"%s\"];\n", stateID(s), stateID(to), dotRuneLabel(r))
 		}
 	}
 	b.WriteString("}\n")
@@ -76,7 +77,7 @@ func (n *NFA) DOT() (string, error) {
 		}
 		for _, r := range sortedRunes(n.Delta[s]) {
 			for _, to := range sortedUniqueStates(n.Delta[s][r]) {
-				fmt.Fprintf(&b, "  %s -> %s [label=\"%s\"];\n", stateID(s), stateID(to), escapeDOTLabel(string(r)))
+				fmt.Fprintf(&b, "  %s -> %s [label=\"%s\"];\n", stateID(s), stateID(to), dotRuneLabel(r))
 			}
 		}
 	}
@@ -97,28 +98,29 @@ func sortedUniqueStates(states []State) []State {
 	return slices.Compact(out)
 }
 
-// escapeDOTLabel escapes a label for use inside a double-quoted DOT string.
-func escapeDOTLabel(label string) string {
-	var b strings.Builder
-	for _, r := range label {
-		switch r {
-		case '\\':
-			b.WriteString(`\\`)
-		case '"':
-			b.WriteString(`\"`)
-		case '\n':
-			b.WriteString(`\n`)
-		case '\r':
-			b.WriteString(`\r`)
-		case '\t':
-			b.WriteString(`\t`)
-		default:
-			if r < 0x20 || r == 0x7f {
-				fmt.Fprintf(&b, `\x%02x`, r)
-			} else {
-				b.WriteRune(r)
-			}
-		}
+// dotRuneLabel renders a consuming transition rune as a DOT label literal.
+// Printable runes are kept as themselves, with DOT quote and backslash syntax
+// escaped. Whitespace and non-printable runes use visible names so Graphviz
+// formatting escapes (such as \n) are never confused with input symbols.
+// A literal epsilon rune is rendered as U+03B5 so it cannot be mistaken for a
+// true epsilon transition labeled ε.
+func dotRuneLabel(r rune) string {
+	switch r {
+	case ' ':
+		return "SPACE"
+	case '\t':
+		return "TAB"
+	case 'ε':
+		return "U+03B5"
 	}
-	return b.String()
+	if !unicode.IsPrint(r) {
+		return fmt.Sprintf("U+%04X", r)
+	}
+	switch r {
+	case '\\':
+		return `\\`
+	case '"':
+		return `\"`
+	}
+	return string(r)
 }

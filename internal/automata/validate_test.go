@@ -354,6 +354,49 @@ func TestNFAValidate(t *testing.T) {
 	})
 }
 
+func TestValidateErrorDeterminism(t *testing.T) {
+	dfa := &DFA{
+		NumStates: 2,
+		Alphabet:  []rune{'a', 'a'},
+		Delta: []map[rune]State{
+			{'z': 9, 'b': -1, 'a': 0},
+			nil,
+		},
+		Start:  5,
+		Accept: map[State]bool{3: true, 2: true, -1: false},
+	}
+	firstDFA := dfa.Validate()
+	if firstDFA == nil {
+		t.Fatal("DFA.Validate() error = nil, want validation errors")
+	}
+	for i := 0; i < 100; i++ {
+		if got := dfa.Validate(); got == nil || got.Error() != firstDFA.Error() {
+			t.Fatalf("DFA.Validate() iteration %d = %v, want stable error %q", i, got, firstDFA)
+		}
+	}
+
+	nfa := &NFA{
+		NumStates: 2,
+		Alphabet:  []rune{'a', 'a'},
+		Delta: []map[rune][]State{
+			{'z': {9}, 'b': {-1}, 'a': {0}},
+			nil,
+		},
+		Epsilon: [][]State{{5, -1}, nil},
+		Start:   5,
+		Accept:  map[State]bool{3: true, 2: true, -1: false},
+	}
+	firstNFA := nfa.Validate()
+	if firstNFA == nil {
+		t.Fatal("NFA.Validate() error = nil, want validation errors")
+	}
+	for i := 0; i < 100; i++ {
+		if got := nfa.Validate(); got == nil || got.Error() != firstNFA.Error() {
+			t.Fatalf("NFA.Validate() iteration %d = %v, want stable error %q", i, got, firstNFA)
+		}
+	}
+}
+
 func checkValidateResult(t *testing.T, err error, wantErr bool, wantContains string) {
 	t.Helper()
 	if (err != nil) != wantErr {

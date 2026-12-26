@@ -158,6 +158,17 @@ func TestEpsilonClosure(t *testing.T) {
 		assertStateSet(t, got, want)
 	})
 
+	t.Run("false-valued seeds are not members and their successors are excluded", func(t *testing.T) {
+		nfa := &NFA{
+			NumStates: 4,
+			Delta:     []map[rune][]State{{}, {}, {}, {}},
+			Epsilon:   [][]State{{3}, {2}, nil, {2}},
+		}
+		got := nfa.EpsilonClosure(map[State]bool{0: false, 3: false, 1: true})
+		want := map[State]bool{1: true, 2: true}
+		assertStateSet(t, got, want)
+	})
+
 	t.Run("terminates on epsilon cycles", func(t *testing.T) {
 		nfa := &NFA{
 			NumStates: 3,

@@ -1,6 +1,10 @@
 package automata
 
-import "testing"
+import (
+	"os/exec"
+	"strings"
+	"testing"
+)
 
 func TestDFADOT(t *testing.T) {
 	d := &DFA{
@@ -87,7 +91,7 @@ func TestDFADOTEscapesLabels(t *testing.T) {
   start [shape=point];
   q0 [shape=doublecircle];
   start -> q0;
-  q0 -> q0 [label="\n"];
+  q0 -> q0 [label="U+000A"];
   q0 -> q0 [label="\""];
   q0 -> q0 [label="\\"];
 }
@@ -98,6 +102,80 @@ func TestDFADOTEscapesLabels(t *testing.T) {
 	}
 	if got != want {
 		t.Fatalf("DOT() mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestDOTLabelsRenderVisibleForms(t *testing.T) {
+	runes := []rune{'\x01', '\t', '\n', '\r', ' ', '"', '\\', '\x7f', '\u0085', 'é', 'ε'}
+	delta := make(map[rune][]State, len(runes))
+	for _, r := range runes {
+		delta[r] = []State{0}
+	}
+	n := &NFA{
+		NumStates: 1,
+		Alphabet:  runes,
+		Delta:     []map[rune][]State{delta},
+		Epsilon:   [][]State{{0}},
+		Start:     0,
+		Accept:    map[State]bool{0: true},
+	}
+
+	want := `digraph nfa {
+  rankdir=LR;
+  node [shape=circle];
+  start [shape=point];
+  q0 [shape=doublecircle];
+  start -> q0;
+  q0 -> q0 [label="ε"];
+  q0 -> q0 [label="U+0001"];
+  q0 -> q0 [label="TAB"];
+  q0 -> q0 [label="U+000A"];
+  q0 -> q0 [label="U+000D"];
+  q0 -> q0 [label="SPACE"];
+  q0 -> q0 [label="\""];
+  q0 -> q0 [label="\\"];
+  q0 -> q0 [label="U+007F"];
+  q0 -> q0 [label="U+0085"];
+  q0 -> q0 [label="é"];
+  q0 -> q0 [label="U+03B5"];
+}
+`
+	for i := 0; i < 100; i++ {
+		got, err := n.DOT()
+		if err != nil {
+			t.Fatalf("DOT() error: %v", err)
+		}
+		if got != want {
+			t.Fatalf("DOT() mismatch on iteration %d:\ngot:\n%s\nwant:\n%s", i, got, want)
+		}
+	}
+}
+
+func TestDOTGraphvizParseSmoke(t *testing.T) {
+	if _, err := exec.LookPath("dot"); err != nil {
+		t.Skip("Graphviz dot is not installed")
+	}
+
+	n := &NFA{
+		NumStates: 1,
+		Alphabet:  []rune{'\x01', '\t', '\n', '\r', ' ', '"', '\\', '\x7f', 'ε'},
+		Delta: []map[rune][]State{{
+			'\x01': {0}, '\t': {0}, '\n': {0}, '\r': {0}, ' ': {0},
+			'"': {0}, '\\': {0}, '\x7f': {0}, 'ε': {0},
+		}},
+		Epsilon: [][]State{{0}},
+		Start:   0,
+		Accept:  map[State]bool{0: true},
+	}
+	dot, err := n.DOT()
+	if err != nil {
+		t.Fatalf("DOT() error: %v", err)
+	}
+
+	cmd := exec.Command("dot", "-Tsvg")
+	cmd.Stdin = strings.NewReader(dot)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("dot -Tsvg failed: %v\noutput:\n%s\ninput DOT:\n%s", err, out, dot)
 	}
 }
 
