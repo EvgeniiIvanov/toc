@@ -121,6 +121,6 @@ toc/
    - Optionally run `/teach` (`@teach`) for a short visual HTML lesson & engineering quiz under `docs/learn/`.
    - Pick **User Draft Mode** (you write the core draft first, optionally stress-tested with `/grill`) or **Delegated Mode** (`implementor` codes from agreed spec).
 2. **Branch**: `topic/NN-<slug>` off `main`.
-3. **Implement**: `implementor` writes Go code/tests/benchmarks, runs checks, and commits locally.
+3. **Implement & Document**: `implementor` writes Go code/tests/benchmarks, runs checks, and commits locally. Update the root `README.md` for every module with the delivered capabilities and accurate, runnable usage examples; keep detailed theory and roadmap information in this plan.
 4. **Review (`/review`)**: `code-review` spawns two parallel `reviewer` sessions (Formal Soundness + Go Standards) and optionally `tester` $\rightarrow$ you decide on findings.
 5. **Publish, Merge & Record Mastery**: Confirm PR readiness $\rightarrow$ `orchestrator` pushes branch $\rightarrow$ you open/merge PR $\rightarrow$ check off milestone in `PLAN.md` (and optionally run `/grill` to earn a Learning Record in `docs/learn/records/`).
