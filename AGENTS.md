@@ -26,6 +26,7 @@
 - **Checkpoint 1 (Framing & Learning Mode)**: Before implementation starts on any topic, `orchestrator` frames the formal model + practical dev use case and asks the user to choose:
   - **User Draft Mode**: user writes the core automaton/algorithm draft first; `implementor` adds tests, wiring, CLI/DOT output, and approved review fixes without silently rewriting the draft.
   - **Delegated Mode**: `implementor` implements the agreed design and tests directly.
+- **README maintenance**: Every module must update the root `README.md` to describe the newly delivered capabilities and keep applicable usage examples accurate. Keep the README concise; `PLAN.md` remains the detailed theory and roadmap source of truth.
 - **Lightweight Branches**: One branch per topic/milestone (`topic/NN-<slug>`) off fresh `main`; no git worktrees unless explicitly requested by the user.
 - **Checkpoint 2 (Review)**: `reviewer` (and optionally `tester`) inspects `main...HEAD`; `orchestrator` stops for the user's decision on findings before fixes.
 - **Checkpoint 3 (PR Readiness)**: `orchestrator` pushes `topic/NN-<slug>` only after explicit user confirmation and shares the PR link. Only the user merges into `main`; `orchestrator` updates `PLAN.md` checkboxes after confirmed merge.
